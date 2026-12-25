@@ -1,4 +1,5 @@
-"""문제 데이터(problems/*.py) → 위키독스 원고(pages/), 목차(TOC.md), README.md, Colab 노트북(notebooks/) 생성.
+"""문제 데이터(problems/*.py) → 위키독스 원고(pages/), 목차(TOC.md), README.md, Colab 노트북(notebooks/),
+학습 사이트 자료(site/data.js) 생성.
 
 사용법:  python build.py
 - 모든 모범답안을 실제로 실행해 예제 출력과 일치하는지 검증하고,
@@ -8,7 +9,14 @@ import importlib.util, json, pathlib, subprocess, sys, textwrap
 import config as C
 
 ROOT = pathlib.Path(__file__).parent
-PAGES, NB = ROOT / "pages", ROOT / "notebooks"
+PAGES, NB, SITE = ROOT / "pages", ROOT / "notebooks", ROOT / "site"
+
+CONTACT = """김동균(nabilera1@naver.com)  
+웹사이트 : [teacher.wikidocs.net](https://teacher.wikidocs.net/)  
+블로그 : [blog.naver.com/nabilera1](https://blog.naver.com/nabilera1)"""
+
+# 손으로 쓰는 안내 원고: build.py 는 목차에만 넣고 내용은 건드리지 않습니다.
+GUIDES = [("00-1-judge", "입출력과 채점 요령"), ("00-2-cheatsheet", "기초 문법 한눈에"), ("00-3-class", "수업에서 쓰기")]
 
 
 def norm(s: str) -> str:
@@ -87,7 +95,8 @@ def page_md(page, probs):
     ids = range(start, start + 5)
     out = [f"# {no:02d}. {name}", "",
            f"> {part} · 문제 {start:03d}–{start + 4:03d} · Python {C.PYTHON_TARGET} 기준", "",
-           f"{badge(no)} ← 이 단원의 문제를 Colab에서 풀고 바로 채점할 수 있습니다.", "", "---", ""]
+           f"{badge(no)} ← 이 단원의 문제를 Colab에서 풀고 바로 채점할 수 있습니다.", "",
+           f"구글 계정이 없다면 [학습 사이트]({C.SITE_URL}site/solve.html?n={start})에서 로그인 없이 풀 수 있습니다.", "", "---", ""]
     for i in ids:
         out += problem_md(probs[i], with_answers=(C.HIDE_MODE == "details")) + ["---", ""]
     return "\n".join(out)
@@ -154,7 +163,8 @@ def notebook(page, probs, tests):
                      "2. 각 문제의 `%%writefile` 셀에 코드를 작성하고 실행하면 파일로 저장됩니다.\n"
                      "3. 그 아래 `check(번호)` 셀을 실행하면 채점됩니다.\n"
                      "4. 직접 입력을 넣어 실행해 보려면 새 셀에 `%run p001.py`처럼 입력합니다.\n\n"
-                     "> 정답과 해설은 위키독스 본문의 접힌 상자에 있습니다. 충분히 고민한 뒤에 펼쳐 보세요.")]
+                     f"> 정답과 해설은 위키독스 본문과 [학습 사이트]({C.SITE_URL}site/solve.html?n={start})의 접힌 상자에 있습니다. 충분히 고민한 뒤에 펼쳐 보세요.\n\n"
+                     + CONTACT)]
     tdict = {i: tests[i] for i in ids}
     cells.append(code_cell("#@title 🔧 채점기 준비 (먼저 실행하세요)\n" + f"TESTS = {tdict!r}\n" + CHECKER.strip() + "\nprint('채점기 준비 완료!')",
                            hidden=True))
@@ -180,7 +190,7 @@ def notebook(page, probs, tests):
 # ───────────────────────── 시작 페이지 · 목차 · README ─────────────────────────
 START_MD = f"""# 0. 시작하기
 
-이 책은 **구글 계정 하나만 있으면** 설치 없이 바로 풀 수 있는 파이썬 200문제입니다.
+이 책은 **구글 계정 하나만 있으면** 설치 없이 바로 풀 수 있는 파이썬 200문제입니다. 문제는 단원별로 차례차례 올라옵니다.
 
 | 구분 | 문제 | 수준 |
 |---|---|---|
@@ -198,6 +208,10 @@ START_MD = f"""# 0. 시작하기
 4. 내 드라이브에 저장하려면 [파일] → [Drive에 사본 저장]을 누릅니다.
 
 Colab의 기본 파이썬 버전은 {C.PYTHON_TARGET}입니다. 이 책의 모든 문제와 해답은 이 버전에서 실행되는지 검증했습니다.
+
+## 로그인 없이 풀기: 학습 사이트
+
+[학습 사이트]({C.SITE_URL})에서는 로그인하지 않고 브라우저에서 바로 풀고 채점할 수 있습니다. 푼 문제와 작성한 코드는 지금 쓰는 브라우저에만 남습니다. 학교 컴퓨터처럼 여럿이 쓰는 기기라면 [기록 내려받기]로 파일을 챙긴 뒤 [기록 지우기]를 누르십시오.
 
 ## 정답 보기
 
@@ -222,6 +236,10 @@ Colab의 기본 파이썬 버전은 {C.PYTHON_TARGET}입니다. 이 책의 모�
 - 입력은 `input()`으로 받고, `input("숫자: ")`처럼 안내 문구를 넣지 않습니다.
 - 출력은 예제와 **글자 하나까지** 같아야 합니다. (줄 끝 공백은 무시합니다.)
 - 제3부에서는 빠른 입력을 위해 `sys.stdin.readline`을 씁니다.
+
+## 저자 연락처
+
+{CONTACT}
 """
 
 
@@ -245,6 +263,9 @@ def build():
     parts = {"기초": ("1. 제1부 기초 100제", "part1"), "응용": ("2. 제2부 응용 50제", "part2"),
              "경시": ("3. 제3부 정보올림피아드 50제", "part3")}
     toc = ["- [0. 시작하기](pages/00-start.md)"]
+    for slug, title in GUIDES:
+        assert (PAGES / f"{slug}.md").exists(), slug
+        toc.append(f"  - [{title}](pages/{slug}.md)")
     for key, (title, slug) in parts.items():
         pages = [pg for pg in built if pg[1] == key]
         if not pages:
@@ -258,11 +279,33 @@ def build():
                 toc.append(f"  - [{pg[0]:02d}-해설. {pg[2]}](pages/{pg[0]:02d}-answers.md)")
     (ROOT / "TOC.md").write_text("\n".join(toc) + "\n", encoding="utf-8")
 
+    # 학습 사이트가 읽는 자료: 단원표 전체 + 완성된 문제
+    keys = ("title", "story", "task", "constraints", "hint", "solution", "explanation")
+    data = {"title": C.BOOK_TITLE, "repo": f"https://github.com/{C.GITHUB_OWNER}/{C.GITHUB_REPO}",
+            "units": [{"no": n, "part": part, "name": name, "start": start, "colab": colab_url(n)} for n, part, name, start in C.CURRICULUM],
+            "guides": [[slug, title] for slug, title in GUIDES],
+            "problems": {i: {**{k: probs[i].get(k, "") for k in keys}, "tests": tests[i],
+                             "examples": [[a, o.rstrip()] for a, o in probs[i]["examples"]]} for i in sorted(tests)}}
+    SITE.mkdir(exist_ok=True)
+    (SITE / "data.js").write_text("/* build.py 가 만든 파일입니다. 문제는 problems/*.py 에서 고치세요. */\nconst BOOK = "
+                                  + json.dumps(data, ensure_ascii=False, indent=0) + ";\n", encoding="utf-8")
+
     readme = [f"# {C.BOOK_TITLE}", "",
+              f"[![학습 사이트 첫 화면](assets/site-preview.jpg)]({C.SITE_URL})", "",
+              f"**[학습 사이트에서 바로 풀기]({C.SITE_URL})** | [입출력과 채점 요령](pages/00-1-judge.md) | "
+              "[기초 문법 한눈에](pages/00-2-cheatsheet.md) | [수업에서 쓰기](pages/00-3-class.md)", "",
               "구글 계정 하나로, 설치 없이, 브라우저에서 바로 푸는 파이썬 200문제.",
               "기초 100제 · 응용 50제 · 정보올림피아드(KOI 고등부 수준) 50제로 이루어져 있으며, "
               "모든 문제는 Google Colab에서 자동 채점됩니다.", "",
-              "저자: 김동균"]
+              f"지금까지 {len(built)}개 단원 {len(built) * 5}문제가 올라와 있습니다. 구글 계정이 없어도 학습 사이트에서 풀고 채점할 수 있습니다.", "",
+              "| 폴더·파일 | 내용 |", "|---|---|",
+              "| `problems/` | 문제 원본. **여기를 고치고** `python build.py`를 실행합니다 |",
+              "| `pages/`, `TOC.md` | 위키독스 원고와 목차 (`00-1`~`00-3`은 손으로 고치는 원고) |",
+              "| `notebooks/` | 단원별 Colab 노트북 |",
+              "| `index.html`, `site/` | 학습 사이트. `site/data.js`는 빌드가 만듭니다 |",
+              "| `config.py` | 저장소 이름, 전체 단원표 |",
+              "| `.nojekyll` | 깃허브 페이지 설정 파일. 지우지 않습니다 |", "",
+              "## 저자 연락처", "", CONTACT]
     (ROOT / "README.md").write_text("\n".join(readme) + "\n", encoding="utf-8")
     print(f"빌드 완료: {len(built)}개 단원, {len(built) * 5}문제, 테스트 {sum(len(v) for v in tests.values())}개 검증")
 
